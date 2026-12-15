@@ -53,7 +53,7 @@ jobs:
           git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"
           go test -mod=vendor ./...
           go vet -mod=vendor ./...
-      - name: Build and package
+      - name: Build executable
         env:
           CGO_ENABLED: '0'
           GOOS: linux
@@ -61,18 +61,12 @@ jobs:
           GOARM: ${{ matrix.goarm }}
           ARCH: ${{ matrix.arch }}
         run: |
-          mkdir -p package/licenses dist
-          go build -mod=vendor -trimpath -o package/ssh-poc .
-          cp README.md package/
-          cp vendor/github.com/TheManticoreProject/Manticore/LICENSE package/licenses/Manticore.txt
-          for module in crypto net sys term; do
-            cp "vendor/golang.org/x/$module/LICENSE" "package/licenses/golang-x-$module.txt"
-          done
-          tar -czf "dist/ssh-poc-linux-$ARCH.tar.gz" -C package .
+          mkdir -p dist
+          go build -mod=vendor -trimpath -o "dist/ssh-poc-linux-$ARCH" .
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux-${{ matrix.arch }}
-          path: dist/*.tar.gz
+          path: dist/ssh-poc-linux-*
           if-no-files-found: error
 
   publish:
@@ -81,18 +75,32 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
       - uses: actions/download-artifact@v4
         with:
           pattern: release-linux-*
           merge-multiple: true
           path: dist
-      - name: Generate checksums
+      - name: Generate dependency notices
+        run: |
+          {
+            printf 'The Manticore Project\n\n'
+            cat vendor/github.com/TheManticoreProject/Manticore/LICENSE
+            for module in crypto net sys term; do
+              printf '\n\ngolang.org/x/%s\n\n' "$module"
+              cat "vendor/golang.org/x/$module/LICENSE"
+            done
+          } > dist/THIRD_PARTY_LICENSES.txt
+      - name: Verify executables and generate checksums
         working-directory: dist
         run: |
           for arch in amd64 386 arm64 armv7; do
-            test -s "ssh-poc-linux-$arch.tar.gz"
+            test -s "ssh-poc-linux-$arch"
+            chmod +x "ssh-poc-linux-$arch"
           done
-          sha256sum ssh-poc-linux-*.tar.gz > SHA256SUMS
+          sha256sum ssh-poc-linux-amd64 ssh-poc-linux-386 ssh-poc-linux-arm64 ssh-poc-linux-armv7 > SHA256SUMS
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -104,3 +112,12 @@ jobs:
           else
             gh release create "$RELEASE_TAG" dist/* --verify-tag --generate-notes --title "$RELEASE_TAG"
           fi
+          # Remove archives produced by earlier versions of this workflow only
+          # after all replacement executables have uploaded successfully.
+          existing_assets=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')
+          for arch in amd64 386 arm64 armv7; do
+            old_asset="ssh-poc-linux-$arch.tar.gz"
+            if printf '%s\n' "$existing_assets" | grep -Fxq "$old_asset"; then
+              gh release delete-asset "$RELEASE_TAG" "$old_asset" --yes
+            fi
+          done
