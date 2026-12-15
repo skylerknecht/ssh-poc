@@ -1,0 +1,86 @@
+# github.com/TheManticoreProject/Manticore v1.1.6
+## explicit; go 1.24.0
+github.com/TheManticoreProject/Manticore/crypto/aes/cts
+github.com/TheManticoreProject/Manticore/crypto/cmac
+github.com/TheManticoreProject/Manticore/crypto/lm
+github.com/TheManticoreProject/Manticore/crypto/md4
+github.com/TheManticoreProject/Manticore/crypto/nfold
+github.com/TheManticoreProject/Manticore/crypto/nt
+github.com/TheManticoreProject/Manticore/crypto/ntlmv1
+github.com/TheManticoreProject/Manticore/crypto/ntlmv2
+github.com/TheManticoreProject/Manticore/crypto/rc4
+github.com/TheManticoreProject/Manticore/crypto/spnego
+github.com/TheManticoreProject/Manticore/crypto/spnego/ntlm/avpair
+github.com/TheManticoreProject/Manticore/crypto/spnego/ntlm/datafields
+github.com/TheManticoreProject/Manticore/crypto/spnego/ntlm/message/authenticate
+github.com/TheManticoreProject/Manticore/crypto/spnego/ntlm/message/challenge
+github.com/TheManticoreProject/Manticore/crypto/spnego/ntlm/message/header
+github.com/TheManticoreProject/Manticore/crypto/spnego/ntlm/message/negotiate
+github.com/TheManticoreProject/Manticore/crypto/spnego/ntlm/message/negotiate/flags
+github.com/TheManticoreProject/Manticore/crypto/spnego/ntlm/message/types
+github.com/TheManticoreProject/Manticore/crypto/spnego/ntlm/targetinfo
+github.com/TheManticoreProject/Manticore/crypto/spnego/ntlm/version
+github.com/TheManticoreProject/Manticore/encoding/utf16
+github.com/TheManticoreProject/Manticore/logger
+github.com/TheManticoreProject/Manticore/network/dcerpc/ndr
+github.com/TheManticoreProject/Manticore/network/kerberos/v5
+github.com/TheManticoreProject/Manticore/network/kerberos/v5/credcache/ccache
+github.com/TheManticoreProject/Manticore/network/kerberos/v5/credcache/keytab
+github.com/TheManticoreProject/Manticore/network/kerberos/v5/credcache/kirbi
+github.com/TheManticoreProject/Manticore/network/kerberos/v5/credentials
+github.com/TheManticoreProject/Manticore/network/kerberos/v5/crypto
+github.com/TheManticoreProject/Manticore/network/kerberos/v5/gssapi
+github.com/TheManticoreProject/Manticore/network/kerberos/v5/iana
+github.com/TheManticoreProject/Manticore/network/kerberos/v5/messages
+github.com/TheManticoreProject/Manticore/network/kerberos/v5/mskile
+github.com/TheManticoreProject/Manticore/network/kerberos/v5/pac
+github.com/TheManticoreProject/Manticore/network/kerberos/v5/pkinit
+github.com/TheManticoreProject/Manticore/network/kerberos/v5/sfu
+github.com/TheManticoreProject/Manticore/network/netbios
+github.com/TheManticoreProject/Manticore/network/netbios/nbns
+github.com/TheManticoreProject/Manticore/network/netbios/nbt
+github.com/TheManticoreProject/Manticore/network/smb/common/transport
+github.com/TheManticoreProject/Manticore/network/smb/smb_v20/capabilities
+github.com/TheManticoreProject/Manticore/network/smb/smb_v20/client
+github.com/TheManticoreProject/Manticore/network/smb/smb_v20/dialects
+github.com/TheManticoreProject/Manticore/network/smb/smb_v20/message
+github.com/TheManticoreProject/Manticore/network/smb/smb_v20/message/commands
+github.com/TheManticoreProject/Manticore/network/smb/smb_v20/message/commands/codes
+github.com/TheManticoreProject/Manticore/network/smb/smb_v20/message/commands/command_interface
+github.com/TheManticoreProject/Manticore/network/smb/smb_v20/message/header
+github.com/TheManticoreProject/Manticore/network/smb/smb_v20/message/header/flags
+github.com/TheManticoreProject/Manticore/network/smb/smb_v20/securitymode
+github.com/TheManticoreProject/Manticore/network/smb/smb_v20/types
+github.com/TheManticoreProject/Manticore/network/tcp
+github.com/TheManticoreProject/Manticore/windows/credentials
+github.com/TheManticoreProject/Manticore/windows/fileflags
+github.com/TheManticoreProject/Manticore/windows/filesystem
+github.com/TheManticoreProject/Manticore/windows/filesystem/infoclass
+github.com/TheManticoreProject/Manticore/windows/guid
+github.com/TheManticoreProject/Manticore/windows/ms-dtyp
+github.com/TheManticoreProject/Manticore/windows/nt_status
+# github.com/TheManticoreProject/goopts v1.2.4
+## explicit; go 1.22.1
+# golang.org/x/crypto v0.43.0
+## explicit; go 1.24.0
+golang.org/x/crypto/blowfish
+golang.org/x/crypto/chacha20
+golang.org/x/crypto/curve25519
+golang.org/x/crypto/internal/alias
+golang.org/x/crypto/internal/poly1305
+golang.org/x/crypto/ssh
+golang.org/x/crypto/ssh/agent
+golang.org/x/crypto/ssh/internal/bcrypt_pbkdf
+# golang.org/x/net v0.46.0
+## explicit; go 1.24.0
+golang.org/x/net/internal/socks
+golang.org/x/net/proxy
+# golang.org/x/sys v0.37.0
+## explicit; go 1.24.0
+golang.org/x/sys/cpu
+golang.org/x/sys/plan9
+golang.org/x/sys/unix
+golang.org/x/sys/windows
+# golang.org/x/term v0.36.0
+## explicit; go 1.24.0
+golang.org/x/term

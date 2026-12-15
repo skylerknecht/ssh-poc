@@ -1,0 +1,10 @@
+/ssh-poc
+/ssh-poc.exe
+/manticore-pipe-probe
+/manticore-pipe-probe.exe
+/dist/
+*.test
+*.out
+*.ccache
+*.kirbi
+.env
