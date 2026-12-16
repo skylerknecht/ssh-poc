@@ -2,6 +2,11 @@
 /ssh-poc.exe
 /manticore-pipe-probe
 /manticore-pipe-probe.exe
+/src/ssh-poc
+/src/ssh-poc.exe
+/src/manticore-pipe-probe
+/src/manticore-pipe-probe.exe
+/src/dist/
 /dist/
 *.test
 *.out

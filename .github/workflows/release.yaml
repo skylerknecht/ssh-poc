@@ -51,9 +51,11 @@ jobs:
         run: |
           [[ "$RELEASE_TAG" == v* ]]
           git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"
+          cd src
           go test -mod=vendor ./...
           go vet -mod=vendor ./...
       - name: Build executable
+        working-directory: src
         env:
           CGO_ENABLED: '0'
           GOOS: linux
@@ -61,8 +63,8 @@ jobs:
           GOARM: ${{ matrix.goarm }}
           ARCH: ${{ matrix.arch }}
         run: |
-          mkdir -p dist
-          go build -mod=vendor -trimpath -o "dist/ssh-poc-linux-$ARCH" .
+          mkdir -p ../dist
+          go build -mod=vendor -trimpath -o "../dist/ssh-poc-linux-$ARCH" .
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux-${{ matrix.arch }}
@@ -87,10 +89,10 @@ jobs:
         run: |
           {
             printf 'The Manticore Project\n\n'
-            cat vendor/github.com/TheManticoreProject/Manticore/LICENSE
+            cat src/vendor/github.com/TheManticoreProject/Manticore/LICENSE
             for module in crypto net sys term; do
               printf '\n\ngolang.org/x/%s\n\n' "$module"
-              cat "vendor/golang.org/x/$module/LICENSE"
+              cat "src/vendor/golang.org/x/$module/LICENSE"
             done
           } > dist/THIRD_PARTY_LICENSES.txt
       - name: Verify executables and generate checksums
