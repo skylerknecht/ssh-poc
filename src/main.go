@@ -31,7 +31,7 @@ Usage
 Examples
   ssh-poc analyze 'LAB\testuser:your-password' --host labhost.example.test
   ssh-poc analyze 'LAB\testuser:your-password' --hosts hosts.txt
-  ssh-poc analyze 'LAB\testuser:your-password' --host labhost.example.test --find-users
+  ssh-poc analyze 'LAB\testuser:your-password' --host labhost.example.test --find-users --debug
   ssh-poc analyze 'EXAMPLE.TEST\testuser:your-password' --host labhost.example.test \
     --auth kerberos --kdc dc.example.test
   KRB5CCNAME=FILE:/path/to/user.ccache ssh-poc analyze 'EXAMPLE.TEST\testuser' \
@@ -47,8 +47,8 @@ Analysis
   --scan-pids RANGE   With --find-users, search START-END in steps of four
                       (default 4-10000).
                       User names come from accessible agent-key comments.
-                      Findings appear immediately. Progress is shown every five seconds.
-                      Terminal results include exploit commands using your credentials.
+                      With --debug, findings appear immediately and progress is shown
+                      every five seconds. Results include exploit commands.
 
 Exploit
   --target-host HOST  Required SSH destination.
@@ -77,6 +77,8 @@ Authentication
                       Kerberos requires a hostname for --host; IP targets are rejected.
 
 Output
+  --debug             Show detailed analysis steps, errors, users and exploit commands.
+                      Default analysis output is vulnerable or not vulnerable per host.
   --json              Emit one JSON object per target.
                       Status markers are colored in terminals. Set NO_COLOR=1 to disable.
   --timeout DURATION  Timeout per target (default 3m). Interactive shells have no
@@ -273,6 +275,7 @@ func run(args []string) int {
 	scanRange := options.String("scan-pids", "4-10000", "inclusive Windows PID range")
 	timeout := options.Duration("timeout", 3*time.Minute, "timeout per target")
 	jsonOutput := options.Bool("json", false, "emit one JSON result per target")
+	debugOutput := options.Bool("debug", false, "show detailed analysis output")
 	if err := options.Parse(args); err != nil {
 		if err == flag.ErrHelp {
 			return 0
@@ -381,20 +384,25 @@ func run(args []string) int {
 	exit := 0
 	for i, host := range hosts {
 		req.Host = host
-		if !*jsonOutput {
+		if *debugOutput && !*jsonOutput {
 			if i > 0 {
 				fmt.Println()
 			}
 			printReview(req)
 		}
-		res := runTarget(executable, req, *timeout, !*jsonOutput)
+		res := runTarget(executable, req, *timeout, *debugOutput && !*jsonOutput)
 		if *jsonOutput {
 			if err := json.NewEncoder(os.Stdout).Encode(res); err != nil {
 				return 2
 			}
 		} else {
-			printResult(res)
-			printVulnerableUsers(req, res.Users, credential, os.Args[0], *timeout, provided)
+			if *debugOutput {
+				printResult(res)
+			}
+			statusln(vulnerabilityResult(res))
+			if *debugOutput {
+				printVulnerableUsers(req, res.Users, credential, os.Args[0], *timeout, provided)
+			}
 		}
 		if res.Status != "opened" {
 			exit = 1

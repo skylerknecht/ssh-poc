@@ -53,6 +53,13 @@ func displayIdentity(name string) string {
 	return strings.ToLower(name)
 }
 
+func vulnerabilityResult(res result) string {
+	if res.PipeAccessible {
+		return fmt.Sprintf("[+] %s: vulnerable", displayHost(res.Host))
+	}
+	return fmt.Sprintf("[-] %s: not vulnerable", displayHost(res.Host))
+}
+
 func printProgress(stage string) {
 	switch stage {
 	case "authenticated":
@@ -60,7 +67,6 @@ func printProgress(stage string) {
 		statusf("[*] Checking for %s named pipe\n", pipeName)
 	case "pipe_opened":
 		statusln("[+] Named pipe exists")
-		statusln("[+] Potentially vulnerable: agent pipe accepts remote SMB access with PID 4")
 	case "accessible_users":
 		statusln("[*] Checking for accessible users")
 	default:

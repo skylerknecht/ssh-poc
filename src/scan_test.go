@@ -35,6 +35,25 @@ func TestConfigureAnalysis(t *testing.T) {
 	}
 }
 
+func TestVulnerabilityResult(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		result result
+		want   string
+	}{
+		{"opened", result{Host: "win01.example.test", Status: "opened", PipeAccessible: true}, "[+] WIN01.EXAMPLE.TEST: vulnerable"},
+		{"missing", result{Host: "10.2.10.21", Stage: "pipe_open", Status: "failed"}, "[-] 10.2.10.21: not vulnerable"},
+		{"scan failed after opening", result{Host: "10.2.10.10", Stage: "timeout", Status: "failed", PipeAccessible: true}, "[+] 10.2.10.10: vulnerable"},
+		{"authentication failed", result{Host: "win01.example.test", Stage: "authenticate", Status: "failed"}, "[-] WIN01.EXAMPLE.TEST: not vulnerable"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := vulnerabilityResult(tt.result); got != tt.want {
+				t.Fatalf("got %q; want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestScanPIDRangeReportsFindingsImmediately(t *testing.T) {
 	var visited []uint32
 	var events []scanUpdate

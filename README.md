@@ -30,14 +30,22 @@ Check multiple hosts:
   --hosts hosts.txt
 ```
 
-The default check opens the pipe once with PID 4. A successful open reports the host as potentially vulnerable because its agent pipe accepts remote SMB clients; it does not establish that another user's keys are available.
+The default check opens the pipe once with PID 4 and prints one result per host:
+
+```text
+[+] WIN01.EXAMPLE.TEST: vulnerable
+[-] WIN02.EXAMPLE.TEST: not vulnerable
+```
+
+`vulnerable` means the agent pipe accepted a remote SMB open. `not vulnerable` means the check did not establish remote access. Add `--debug` to see connection, authentication, pipe, and scan details, including why a check failed. The quick check does not establish that another user's keys are available.
 
 Add `--find-users` to search `4-10000` in steps of four, reusing the same authenticated SMB session:
 
 ```sh
 ./ssh-poc analyze 'EXAMPLE\user:password' \
   --host WIN01.EXAMPLE.TEST \
-  --find-users
+  --find-users \
+  --debug
 ```
 
 Change the range with `--scan-pids`, which requires `--find-users`:
@@ -47,10 +55,11 @@ Change the range with `--scan-pids`, which requires `--find-users`:
   --host WIN01.EXAMPLE.TEST \
   --find-users \
   --scan-pids 4-65535 \
+  --debug \
   --timeout 30m
 ```
 
-Results include the accessible username, PID, and a ready-to-run exploit command. Usernames are inferred from agent-key comments; successful SSH authentication confirms that the key works for the destination.
+With `--debug`, results include the accessible username, PID, and a ready-to-run exploit command. `--json` also includes any discovered users. Usernames are inferred from agent-key comments; successful SSH authentication confirms that the key works for the destination.
 
 ## Exploitation
 
@@ -85,6 +94,7 @@ Exploit mode does not scan PIDs.
 - `--host-key SHA256:...` pins the SSH server's host key. Without it, the presented fingerprint is printed and accepted.
 - `--timeout 3m` sets the timeout per target. Interactive sessions have no time limit after the SSH session opens.
 - `--json` produces one JSON result per analyzed host.
+- `--debug` shows detailed analysis progress, errors, users, and exploit commands.
 - `NO_COLOR=1` disables colored output.
 - `--help` shows all available options.
 
