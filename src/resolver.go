@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"golang.org/x/crypto/ssh"
 )
 
 func dnsServerAddress(req request) (string, error) {
@@ -95,23 +93,4 @@ func kerberosTargetName(host string) (string, error) {
 		return "", fmt.Errorf("--auth kerberos requires a hostname for --host, such as DC01.LUDUS.DOMAIN; IP targets are not supported")
 	}
 	return name, nil
-}
-
-func dialSSH(req request, target string, config *ssh.ClientConfig) (*ssh.Client, error) {
-	resolver, err := resolverFor(req)
-	if err != nil {
-		return nil, err
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), config.Timeout)
-	defer cancel()
-	socket, err := dialTarget(ctx, req, resolver, "tcp", target)
-	if err != nil {
-		return nil, err
-	}
-	conn, channels, requests, err := ssh.NewClientConn(socket, target, config)
-	if err != nil {
-		socket.Close()
-		return nil, err
-	}
-	return ssh.NewClient(conn, channels, requests), nil
 }

@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"net"
 	"reflect"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestConfigureAnalysis(t *testing.T) {
@@ -41,14 +43,38 @@ func TestVulnerabilityResult(t *testing.T) {
 		result result
 		want   string
 	}{
-		{"opened", result{Host: "win01.example.test", Status: "opened", PipeAccessible: true}, "[+] WIN01.EXAMPLE.TEST: vulnerable"},
-		{"missing", result{Host: "10.2.10.21", Stage: "pipe_open", Status: "failed"}, "[-] 10.2.10.21: not vulnerable"},
-		{"scan failed after opening", result{Host: "10.2.10.10", Stage: "timeout", Status: "failed", PipeAccessible: true}, "[+] 10.2.10.10: vulnerable"},
-		{"authentication failed", result{Host: "win01.example.test", Stage: "authenticate", Status: "failed"}, "[-] WIN01.EXAMPLE.TEST: not vulnerable"},
+		{"opened", result{Host: "win01.example.test", Status: "opened", PipeAccessible: true}, "[+] Vulnerable"},
+		{"missing", result{Host: "10.2.10.21", Stage: "pipe_open", Status: "failed", Error: `create "openssh-ssh-agent" failed: OBJECT_NAME_NOT_FOUND (0xc0000034)`}, "[-] Not Vulnerable"},
+		{"no such file", result{Host: "10.2.10.21", Stage: "pipe_open", Error: `create "openssh-ssh-agent" failed: NO_SUCH_FILE (0xc000000f)`}, "[-] Not Vulnerable"},
+		{"path missing", result{Host: "10.2.10.21", Stage: "pipe_open", Error: `create "openssh-ssh-agent" failed: OBJECT_PATH_NOT_FOUND (0xc000003a)`}, "[-] Not Vulnerable"},
+		{"denied", result{Host: "10.2.10.21", Stage: "pipe_open", Error: `create "openssh-ssh-agent" failed: ACCESS_DENIED (0xc0000022)`}, "[-] Not Vulnerable"},
+		{"busy", result{Host: "10.2.10.21", Stage: "pipe_open", Error: `create "openssh-ssh-agent" failed: PIPE_BUSY (0xc00000ae)`}, `[-] 10.2.10.21: The OpenSSH agent named pipe could not be opened. The reported error was: create "openssh-ssh-agent" failed: PIPE_BUSY (0xc00000ae).`},
+		{"pipe transport error", result{Host: "10.2.10.21", Stage: "pipe_open", Error: "read tcp: connection reset"}, "[-] 10.2.10.21: The OpenSSH agent named pipe could not be opened. The reported error was: read tcp: connection reset."},
+		{"scan failed after opening", result{Host: "10.2.10.10", Stage: "timeout", Status: "failed", PipeAccessible: true}, "[+] Vulnerable"},
+		{"authentication failed", result{Host: "win01.example.test", Stage: "authenticate", Status: "failed", Error: "session setup failed: ACCESS_DENIED (0xc0000022)"}, "[-] WIN01.EXAMPLE.TEST: SMB authentication failed. The reported error was: session setup failed: ACCESS_DENIED (0xc0000022)."},
+		{"resolution failed", result{Host: "win01.example.test", Stage: "resolve", Status: "failed", Error: "lookup win01.example.test: no such host"}, "[-] WIN01.EXAMPLE.TEST: The target hostname could not be resolved. The reported error was: lookup win01.example.test: no such host."},
+		{"missing error detail", result{Host: "10.2.10.10", Stage: "smb_connect", Status: "failed"}, "[-] 10.2.10.10: The SMB connection could not be established. No additional error details were returned."},
+		{"timeout", result{Host: "10.2.10.10", Stage: "timeout", TimeoutStage: "pipe_open", Status: "failed", Error: "Timed out while opening the OpenSSH agent named pipe. The per-target timeout was 3m."}, "[-] 10.2.10.10: Timed out while opening the OpenSSH agent named pipe. The per-target timeout was 3m."},
+		{"multiline error", result{Host: "10.2.10.10", Error: "first line\r\n\tsecond line"}, "[-] 10.2.10.10: The vulnerability check could not be completed. The reported error was: first line second line."},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := vulnerabilityResult(tt.result); got != tt.want {
 				t.Fatalf("got %q; want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestTimeoutPreservesOperationAndFindings(t *testing.T) {
+	for _, stage := range []string{"worker_start", "target", "credentials", "resolve", "kerberos_tgt", "kerberos_tgs", "smb_connect", "smb_negotiate", "authenticate", "ipc_tree_connect", "pipe_open", "pipe_close", "accessible_users", "session_close"} {
+		t.Run(stage, func(t *testing.T) {
+			res := result{Host: "10.2.10.10", Stage: stage, Status: "failed", PipeAccessible: true, Scanned: 3, Total: 2500, Users: []accessibleUser{{Name: "alice", PID: 8}}}
+			markTimeout(&res, 3*time.Minute)
+			if res.Stage != "timeout" || res.TimeoutStage != stage || !strings.HasPrefix(res.Error, "Timed out while "+stageOperation(stage)+".") || !strings.Contains(res.Error, "3 of 2500 probes") {
+				t.Fatalf("timeout lost stage or progress: %+v", res)
+			}
+			if !res.PipeAccessible || len(res.Users) != 1 || analysisOutcome(res) != "vulnerable" || !strings.Contains(failureResult(res), "Timed out while ") {
+				t.Fatalf("timeout lost findings: %+v", res)
 			}
 		})
 	}

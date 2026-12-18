@@ -20,6 +20,15 @@ type accessibleUser struct {
 	Fingerprint string `json:"fingerprint"`
 }
 
+const unknownUser = "Unkown User"
+
+func accessibleUserName(user accessibleUser) string {
+	if user.Name == "" || user.Name == user.Fingerprint || strings.HasPrefix(user.Name, "SHA256:") {
+		return unknownUser
+	}
+	return displayIdentity(user.Name)
+}
+
 func impersonationResult(user accessibleUser) string {
 	if user.Name == user.Fingerprint {
 		return fmt.Sprintf("Successfully accessed the agent through PID %d and retrieved public key %s", user.PID, user.Fingerprint)

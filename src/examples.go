@@ -17,11 +17,7 @@ func shellQuote(value string) string {
 }
 
 func exploitExample(req request, user accessibleUser, credential, program string, timeout time.Duration, provided map[string]bool) string {
-	target := req.SSHHost
-	if target == "" {
-		target = req.Host
-	}
-	args := []string{program, "exploit", credential, "--host", displayHost(req.Host), "--target-host", displayHost(target), "--pid", strconv.FormatUint(uint64(user.PID), 10)}
+	args := []string{program, "exploit", credential, "--host", displayHost(req.Host), "--pid", strconv.FormatUint(uint64(user.PID), 10)}
 	if req.Auth == "kerberos" || provided["auth"] {
 		args = append(args, "--auth", req.Auth)
 	}
@@ -34,24 +30,11 @@ func exploitExample(req request, user accessibleUser, credential, program string
 	if req.Socks != "" {
 		args = append(args, "--socks", req.Socks)
 	}
-	sshUser := req.SSHUser
-	if sshUser == "" && user.Name != user.Fingerprint && !strings.HasPrefix(user.Name, "SHA256:") {
-		sshUser = user.Name
-	}
-	if sshUser != "" {
-		args = append(args, "--ssh-user", sshUser)
-	}
-	if provided["ssh-port"] {
-		args = append(args, "--ssh-port", strconv.Itoa(req.SSHPort))
-	}
-	if req.HostKey != "" {
-		args = append(args, "--host-key", req.HostKey)
+	if req.Socket != "" {
+		args = append(args, "--socket", req.Socket)
 	}
 	if provided["timeout"] {
 		args = append(args, "--timeout", timeout.String())
-	}
-	if provided["command"] && req.Command != "" {
-		args = append(args, "--command", req.Command)
 	}
 	for i := range args {
 		args[i] = shellQuote(args[i])
@@ -75,7 +58,7 @@ func printVulnerableUsers(req request, users []accessibleUser, credential, progr
 		if i > 0 {
 			fmt.Println()
 		}
-		fmt.Printf("%d.) %s via PID %d\n", i+1, displayIdentity(user.Name), user.PID)
+		fmt.Printf("%d.) %s via PID %d\n", i+1, accessibleUserName(user), user.PID)
 		fmt.Println("# Exploit command:")
 		fmt.Println(exploitExample(req, user, credential, program, timeout, provided))
 	}

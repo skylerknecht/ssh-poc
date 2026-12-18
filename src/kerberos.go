@@ -47,7 +47,7 @@ func loadCachedKerberos(req request) (*kerberos.KerberosClient, error) {
 func prepareKerberos(req request, resolver *net.Resolver, spn string, res *result, progress func(string)) (*kerberos.KerberosClient, error) {
 	var kc *kerberos.KerberosClient
 	var err error
-	res.Stage = "kerberos_tgt"
+	res.setStage("kerberos_tgt")
 	if req.CCache != "" {
 		progress(fmt.Sprintf("[*] Loading TGT from %s", req.CCache))
 		kc, err = loadCachedKerberos(req)
@@ -71,7 +71,7 @@ func prepareKerberos(req request, resolver *net.Resolver, spn string, res *resul
 		}
 		progress(fmt.Sprintf("[+] Obtained TGT for %s", displayIdentity(kc.Realm()+`\`+kc.Username())))
 	}
-	res.Stage = "kerberos_tgs"
+	res.setStage("kerberos_tgs")
 	_, host, _ := strings.Cut(spn, "/")
 	displaySPN := "cifs/" + displayHost(host)
 	progress(fmt.Sprintf("[*] Requesting TGS for %s from KDC %s", displaySPN, displayHost(req.KDC)))
