@@ -31,6 +31,24 @@ func printReview(req request) {
 	statusf("-> Reviewing %s as %s for %s named pipe\n", displayHost(req.Host), displayIdentity(req.Domain+`\`+req.Username), pipeName)
 }
 
+func configureAnalysis(req *request, exploit bool, scanRange string, provided map[string]bool) error {
+	if exploit {
+		if provided["find-users"] || provided["scan-pids"] {
+			return fmt.Errorf("--find-users and --scan-pids are for analyze. Exploit uses only --pid.")
+		}
+		return nil
+	}
+	if provided["scan-pids"] && !req.FindUsers {
+		return fmt.Errorf("--scan-pids requires --find-users")
+	}
+	if !req.FindUsers {
+		return nil
+	}
+	var err error
+	req.ScanStart, req.ScanEnd, err = parsePIDRange(scanRange)
+	return err
+}
+
 func parsePIDRange(value string) (uint32, uint32, error) {
 	first, last, ok := strings.Cut(value, "-")
 	if !ok {

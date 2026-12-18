@@ -7,6 +7,34 @@ import (
 	"testing"
 )
 
+func TestConfigureAnalysis(t *testing.T) {
+	for _, tt := range []struct {
+		name               string
+		findUsers, exploit bool
+		provided           map[string]bool
+		rangeText          string
+		wantStart, wantEnd uint32
+		wantErr            bool
+	}{
+		{name: "quick default", rangeText: "4-10000"},
+		{name: "find users default", findUsers: true, rangeText: "4-10000", wantStart: 4, wantEnd: 10000},
+		{name: "custom range", findUsers: true, provided: map[string]bool{"scan-pids": true}, rangeText: "2500-2500", wantStart: 2500, wantEnd: 2500},
+		{name: "range requires find users", provided: map[string]bool{"scan-pids": true}, rangeText: "4-10000", wantErr: true},
+		{name: "invalid range", findUsers: true, rangeText: "100-4", wantErr: true},
+		{name: "exploit", exploit: true, rangeText: "4-10000"},
+		{name: "exploit rejects find users", exploit: true, findUsers: true, provided: map[string]bool{"find-users": true}, wantErr: true},
+		{name: "exploit rejects range", exploit: true, provided: map[string]bool{"scan-pids": true}, rangeText: "4-10000", wantErr: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			req := request{FindUsers: tt.findUsers}
+			err := configureAnalysis(&req, tt.exploit, tt.rangeText, tt.provided)
+			if (err != nil) != tt.wantErr || req.ScanStart != tt.wantStart || req.ScanEnd != tt.wantEnd {
+				t.Fatalf("range=%d-%d error=%v", req.ScanStart, req.ScanEnd, err)
+			}
+		})
+	}
+}
+
 func TestScanPIDRangeReportsFindingsImmediately(t *testing.T) {
 	var visited []uint32
 	var events []scanUpdate
