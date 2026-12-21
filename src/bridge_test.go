@@ -16,6 +16,23 @@ import (
 	"golang.org/x/crypto/ssh/agent"
 )
 
+func TestAutoSSHDestination(t *testing.T) {
+	for _, target := range []string{`LAB\alice@host`, "alice@example.test@host", "alice@[::1]"} {
+		if err := validateAutoTarget(target); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, target := range []string{"", "host", "@host", "user@", "user@host\n-oProxyCommand=x", "user@host command"} {
+		if err := validateAutoTarget(target); err == nil {
+			t.Fatalf("accepted invalid destination %q", target)
+		}
+	}
+	user, address, err := parseAutoTarget(`LAB\alice@[::1]:2222`)
+	if err != nil || user != `LAB\alice` || address != "[::1]:2222" {
+		t.Fatalf("destination parsed as %q %q: %v", user, address, err)
+	}
+}
+
 func TestAgentBridgeProtocolAndCleanup(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Unix socket permissions are tested on Linux")
@@ -32,7 +49,7 @@ func TestAgentBridgeProtocolAndCleanup(t *testing.T) {
 	if err := keyring.Add(agent.AddedKey{PrivateKey: private, Comment: `LAB\alice@HOST`}); err != nil {
 		t.Fatal(err)
 	}
-	listener, path, cleanup, err := listenAgentSocket("", `LAB\alice`, 2500)
+	listener, path, cleanup, err := listenAgentSocket("", 2500)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +62,7 @@ func TestAgentBridgeProtocolAndCleanup(t *testing.T) {
 	if err != nil || dirInfo.Mode().Perm() != 0700 {
 		t.Fatalf("directory permissions: %v %v", dirInfo, err)
 	}
-	if !strings.Contains(path, "LAB_alice-2500.sock") {
+	if !strings.HasSuffix(path, "agent-2500.sock") {
 		t.Fatalf("socket label: %s", path)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -103,7 +120,7 @@ func TestAgentSocketDoesNotOverwriteExistingPath(t *testing.T) {
 	if err := os.WriteFile(path, []byte("keep"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, cleanup, err := listenAgentSocket(path, unknownUser, 2500); err == nil {
+	if _, _, cleanup, err := listenAgentSocket(path, 2500); err == nil {
 		cleanup()
 		t.Fatal("existing file was replaced")
 	}

@@ -28,7 +28,7 @@ func TestSocksURL(t *testing.T) {
 func TestExploitExampleSocks(t *testing.T) {
 	req := request{Host: "dc.example.test", Socks: "socks5h://user:p%40ss@127.0.0.1:1080"}
 	got := exploitExample(req, accessibleUser{Name: `EXAMPLE\admin`, PID: 2500}, `EXAMPLE\user:password`, "./ssh-poc", time.Minute, nil)
-	if !strings.Contains(got, "\n  --socks "+req.Socks) {
+	if !strings.Contains(got, "\n--socks "+req.Socks) {
 		t.Fatalf("proxy missing from example: %s", got)
 	}
 }

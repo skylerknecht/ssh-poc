@@ -13,6 +13,7 @@ func colorStatus(message string) string {
 	for _, marker := range []struct{ text, color string }{
 		{"[+]", "32"},
 		{"[*]", "36"},
+		{"[!]", "33"},
 		{"[-]", "31"},
 		{"->", "34"},
 	} {
@@ -151,8 +152,6 @@ func printProgress(stage string) {
 		statusf("[*] Checking for %s named pipe\n", pipeName)
 	case "pipe_opened":
 		statusln("[+] Named pipe exists")
-	case "accessible_users":
-		statusln("[*] Checking for accessible users")
 	default:
 		if strings.HasPrefix(stage, "[*] ") || strings.HasPrefix(stage, "[+] ") {
 			statusln(stage)
